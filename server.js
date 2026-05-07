@@ -2,7 +2,7 @@ const dotenv = require('dotenv').config();
 const express = require('express');
 const bodyParser = require('body-parser');
 const cors = require('cors');
-const mysql = require('mysql');
+const mysql = require("mysql2");
 const jwt = require('jsonwebtoken');
 const path = require('path');
 const multer = require('multer');
@@ -29,21 +29,29 @@ app.use(expressSession({
   },
 }));
 
-// MySQL database connection
-const db = mysql.createConnection({
-  host: process.env.DB_HOST,
+// MySQL Pool Connection
+const db = mysql.createPool({
+  connectionLimit: 10,
+  host: process.env.DB_HOST || "localhost",
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME
+  database: process.env.DB_NAME,
+  waitForConnections: true,
+  queueLimit: 0
 });
 
-db.connect(err => {
+// Test Database Connection
+db.getConnection((err, connection) => {
   if (err) {
-    console.error('Error connecting to MySQL database:', err);
+    console.error("Error connecting to MySQL database:", err);
     return;
   }
-  console.log('Connected to MySQL database');
+
+  console.log("Connected to MySQL database");
+
+  connection.release();
 });
+
 
 // Authentication Details  
 
